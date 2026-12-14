@@ -26,6 +26,11 @@ pub const SETTING_DARK_MODE: &str = "dark_mode";
 /// RFC 3339 timestamp of the last successful vault export.
 pub const SETTING_LAST_BACKUP_AT: &str = "last_backup_at";
 
+/// Prefix for per-wallet import timestamps, keyed as
+/// `crypto.last_import.<wallet_id>`. Written by every real (non-preview)
+/// crypto import; the value is an RFC 3339 timestamp.
+pub const SETTING_CRYPTO_LAST_IMPORT_PREFIX: &str = "crypto.last_import.";
+
 /// Session inactivity timeout in seconds (e.g. `"900"`).
 pub const SETTING_SESSION_TIMEOUT: &str = "session_timeout";
 

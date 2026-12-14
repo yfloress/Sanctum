@@ -17,6 +17,7 @@
 <script lang="ts">
   import PrivateAmount from './PrivateAmount.svelte'
   import { app } from '../lib/stores/app.svelte'
+  import { formatDate } from '../lib/dates'
   import * as ingestion from '../lib/api/ingestion'
   import * as crypto from '../lib/api/crypto'
   import { errorMessage } from '../lib/errors'
@@ -188,6 +189,8 @@
         }
       }
       if (entries.some(row => row.result)) {
+        // Refresh the wallet list so the "last import" stamps show this run.
+        wallets = (await crypto.fetchWallets()).wallets
         await onimported()
         await loadBalances()
       }
@@ -209,6 +212,15 @@
 
   function hasOpeningBalance(detail: WalletDetailResponse, coinId: string): boolean {
     return detail.transactions.some(t => t.subtype === 'opening_balance' && t.coin_id === coinId)
+  }
+
+  /** When the wallet's history was last refreshed by an import, formatted
+   *  for display. Empty when the wallet has never been imported. */
+  function lastImportText(name: string): string {
+    const stamp = wallets.find(w => w.name === name)?.last_import
+    if (!stamp) return ''
+    const date = formatDate(stamp)
+    return i18n.tArgs('crypto-batch-last-import', { date }, `Last import: ${date}`)
   }
 
   /** Earliest recorded movement touching a coin, mirroring the ledger guard:
@@ -279,6 +291,19 @@
       ondrop={() => drag = false}
       onchange={e => { const files = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ''; void addFiles(files) }} />
   </label>
+  <details class="exchange-help">
+    <summary>{i18n.t('settings-import-exchange-help', 'How to export from each exchange or wallet')}</summary>
+    <ul class="exchange-help-list">
+      <li>{i18n.t('import-exchange-hint-kraken', 'Kraken: Documents > export Ledgers and Trades CSV files (you can upload both together).')}</li>
+      <li>{i18n.t('import-exchange-hint-kraken-pro', 'Kraken Pro: History > Statements > export Ledgers and Trades CSV files (you can upload both together).')}</li>
+      <li>{i18n.t('import-exchange-hint-binance', 'Export from Binance: Orders > Transaction History > Generate All Statements')}</li>
+      <li>{i18n.t('import-exchange-hint-mexc', 'MEXC: Help Center > Account Data Export > select required reports > convert to CSV. Supports 17 report CSV types; you can upload multiple files at once.')}</li>
+      <li>{i18n.t('import-exchange-hint-notbank', 'NotBank (CryptoMarket): Exchange Pro > Reports > Single Report > Transaction and Trade Activity (you can upload both together).')}</li>
+      <li>{i18n.t('import-exchange-hint-feather', 'Export from Feather Wallet: History > Export CSV')}</li>
+      <li>{i18n.t('import-exchange-hint-monero-gui', 'Export from Monero GUI: Wallet > History > Export CSV')}</li>
+      <li>{i18n.t('import-exchange-hint-monero-view-only', 'Monero without the spend key: in Feather, Wallet > View-Only creates a wallet from your address and private view key. Import its key images (needs your own node or a trusted one) so outgoing payments count, then export the History CSV.')}</li>
+    </ul>
+  </details>
   {#if entries.length}
     <details>
       <summary>{i18n.t('crypto-batch-new-wallet', 'Create a destination wallet')}</summary>
@@ -309,6 +334,9 @@
             {#each wallets as w (w.id)}<option value={w.name}>{w.name}</option>{/each}
           </select>
         </label>
+        {#if row.wallet && lastImportText(row.wallet)}
+          <small>{lastImportText(row.wallet)}</small>
+        {/if}
         {#if row.analysis}
           {#if activeMapper === row.id}
             <CustomCsvMapper headers={row.analysis.headers} sampleRow={row.analysis.sample_row} content={mapperContent}
@@ -354,7 +382,7 @@
     <p>{i18n.t('settings-import-inserted', 'Inserted:')} {totals.inserted} · {i18n.t('settings-import-skipped', 'Skipped:')} {totals.skipped} · {i18n.t('settings-import-errors', 'Errors')} {totals.errors}</p>
     {#each balances as detail (detail.id)}
       <details open>
-        <summary>{detail.name} · {i18n.t('crypto-batch-balances', 'Compare balances')}</summary>
+        <summary>{detail.name} · {i18n.t('crypto-batch-balances', 'Compare balances')}{#if lastImportText(detail.name)} · {lastImportText(detail.name)}{/if}</summary>
         {#each detail.holdings as holding (holding.coin_id)}
           {@const key = JSON.stringify([detail.id, holding.coin_id])}
           {@const entered = !!expected[key] && Number.isFinite(Number(expected[key]))}
@@ -400,6 +428,10 @@
   .drop.inactive { opacity: .65; }
   .upload-icon { width: 1.65rem; height: 1.65rem; background: var(--accent); mask: url('/assets/icons/upload.svg') center / contain no-repeat; }
   .extensions, small { color: var(--text-secondary); font-size: .875rem; }
+  .exchange-help { font-size: .875rem; }
+  .exchange-help summary { cursor: pointer; color: var(--text-secondary); user-select: none; }
+  .exchange-help summary:hover { color: var(--text-primary); }
+  .exchange-help-list { margin: 6px 0 0; padding-left: 1.1rem; display: grid; gap: 6px; color: var(--text-secondary); line-height: 1.45; }
   section, details[open] { display: grid; gap: .75rem; }
   section, details { padding: 1rem; border: 1px solid var(--glass-border-hover); border-radius: var(--radius-md, 12px); background: var(--row-bg); min-width: 0; }
   .file-heading { display: flex; align-items: start; justify-content: space-between; gap: .75rem; }

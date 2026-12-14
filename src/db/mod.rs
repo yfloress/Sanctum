@@ -36,6 +36,7 @@ use jiff::{SignedDuration, Timestamp};
 use r2d2_sqlite::SqliteConnectionManager;
 use rusqlite::{Connection, Error as RusqliteError, ErrorCode, params};
 use secrecy::{ExposeSecret, SecretString};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -560,6 +561,25 @@ impl Database {
                 params![key, value],
             )?;
             Ok(())
+        })
+    }
+
+    /// All settings whose key starts with `prefix`, with the prefix removed
+    /// from the returned keys. The prefix must be a literal: `LIKE` wildcard
+    /// characters in it are not escaped.
+    pub fn get_settings_prefix(&self, prefix: &str) -> Result<HashMap<String, String>, DbError> {
+        self.read(|conn| {
+            let like = format!("{}%", prefix);
+            let mut stmt = conn.prepare("SELECT key, value FROM settings WHERE key LIKE ?1")?;
+            let rows = stmt
+                .query_map(params![like], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(rows
+                .into_iter()
+                .map(|(key, value)| (key[prefix.len()..].to_string(), value))
+                .collect())
         })
     }
 
