@@ -10,7 +10,6 @@ authors = ["yfloress"]
 license = "AGPL-3.0-or-later"
 description = "Your personal financial fortress. Private. Encrypted. Local-first."
 repository = "https://github.com/yfloress/Sanctum"
-homepage = "https://github.com/yfloress/Sanctum"
 readme = "README.md"
 keywords = ["finance", "privacy", "crypto", "tauri", "sqlite"]
 categories = ["cryptography", "database"]
