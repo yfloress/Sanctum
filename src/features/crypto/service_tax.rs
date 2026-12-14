@@ -297,8 +297,7 @@ impl CryptoService {
                 subtype: existing.subtype.as_deref(),
                 override_proceeds: next_override_proceeds,
                 override_cost_basis: existing.override_cost_basis,
-            })
-            .map_err(CryptoError::Database)?;
+            })?;
 
             Ok(true)
         })

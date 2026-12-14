@@ -19,6 +19,7 @@
      already has start unchecked. -->
 
 <script lang="ts">
+  import { tick } from 'svelte'
   import { errorMessage } from '../../lib/errors'
   import { formatDate } from '../../lib/dates'
   import { formatMoney, mask } from '../../lib/currency'
@@ -77,6 +78,7 @@
   let rows = $state<ReviewRow[]>([])
   let showProblems = $state(false)
   let fileInput = $state<HTMLInputElement | null>(null)
+  let rowsEl = $state<HTMLDivElement | null>(null)
 
   $effect(() => {
     if (!show) return
@@ -151,6 +153,9 @@
         installment: r.installment,
       }))
       step = 'review'
+      // Review is a keyboard flow: it starts on the first row's category.
+      await tick()
+      rowsEl?.querySelector<HTMLSelectElement>('.row select')?.focus()
     } catch (e) {
       app.showToast(errorMessage(e), true)
     } finally {
@@ -164,6 +169,18 @@
     row.amount = -row.amount
     if (!row.target.startsWith(TRANSFER)) row.target = defaultTarget(row.amount, row.target)
     row.learned = false
+  }
+
+  /** Enter inside a row confirms it and jumps to the next one; from the last
+   *  row it runs the import. Buttons keep their native Enter behaviour. */
+  function confirmRow(event: KeyboardEvent, index: number) {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
+    if ((event.target as HTMLElement).closest('button')) return
+    event.preventDefault()
+    event.stopPropagation()
+    const next = rowsEl?.querySelectorAll<HTMLSelectElement>('.row select')[index + 1]
+    if (next) next.focus()
+    else submit()
   }
 
   async function submit() {
@@ -324,13 +341,13 @@
           {/if}
         {/if}
 
-        <div class="rows" role="list">
-          {#each rows as row}
+        <div class="rows" role="list" bind:this={rowsEl}>
+          {#each rows as row, index}
             <div class="row" class:excluded={!row.include} role="listitem">
-              <input type="checkbox" bind:checked={row.include} aria-label={i18n.t('statement-include', 'Import this row')} />
+              <input type="checkbox" bind:checked={row.include} onkeydown={e => confirmRow(e, index)} aria-label={i18n.t('statement-include', 'Import this row')} />
               <span class="date">{formatDate(row.date)}</span>
               <div class="desc">
-                <input type="text" bind:value={row.description} aria-label={i18n.t('finances-description', 'Description')} />
+                <input type="text" bind:value={row.description} onkeydown={e => confirmRow(e, index)} aria-label={i18n.t('finances-description', 'Description')} />
                 <div class="badges">
                   {#if row.duplicate}<span class="badge">{i18n.t('statement-duplicate', 'Already in the account')}</span>{/if}
                   {#if row.installment}<span class="badge">{i18n.tArgs('statement-installment', { n: row.installment }, `Installment ${row.installment}`)}</span>{/if}
@@ -342,7 +359,7 @@
                   {#if row.learned}<span class="badge soft" title={i18n.t('statement-learned', 'Category learned from earlier movements')}>{i18n.t('statement-learned-short', 'Learned')}</span>{/if}
                 </div>
               </div>
-              <select bind:value={row.target} aria-label={i18n.t('finances-category', 'Category')}>
+              <select bind:value={row.target} onkeydown={e => confirmRow(e, index)} aria-label={i18n.t('finances-category', 'Category')}>
                 {#each categoryOptions(row.amount) as cat}
                   <option value={cat.name}>{cat.label}</option>
                 {/each}
@@ -373,6 +390,7 @@
         </div>
 
         <div class="modal-actions">
+          <small class="enter-hint">{i18n.t('statement-enter-hint', 'Enter confirms the row and moves to the next; on the last row it imports.')}</small>
           <button class="secondary-btn" onclick={() => step = 'pick'}>{i18n.t('statement-back', 'Back')}</button>
           <button class="primary-btn" onclick={submit} disabled={busy || selected.length === 0}>
             {i18n.tArgs('statement-import', { count: selected.length }, `Import ${selected.length}`)}
@@ -408,6 +426,7 @@
   .summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 10px; }
   .format { font-weight: 600; color: var(--text-primary); }
   .muted { color: var(--text-secondary); font-size: 0.85rem; }
+  .enter-hint { color: var(--text-secondary); font-size: 0.75rem; margin-right: auto; }
   .note { margin: 0 0 8px; font-size: 0.8rem; color: var(--text-secondary); }
   .alert {
     margin: 0 0 8px; padding: 8px 12px; font-size: 0.8rem; border-radius: var(--radius-sm);

@@ -19,7 +19,7 @@
 //!
 //! CRUD operations for crypto transactions.
 
-use crate::db::{Database, DbError};
+use crate::db::{Database, DbError, classify_opening_guard};
 use crate::models::{CryptoTransaction, CryptoTransactionUpdate, CryptoTxFilter};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -131,7 +131,8 @@ impl Database {
                     &tx.notes,
                     &tx.related_tx_id,
                 ],
-            )?;
+            )
+            .map_err(classify_opening_guard)?;
 
             Ok(())
         })
@@ -365,8 +366,9 @@ impl Database {
         } = update;
 
         self.write(|conn| {
-            let changed = conn.execute(
-                "UPDATE crypto_transactions
+            let changed = conn
+                .execute(
+                    "UPDATE crypto_transactions
                  SET amount = ?1,
                      price_per_coin = ?2,
                      fee = ?3,
@@ -378,20 +380,21 @@ impl Database {
                      date = ?9,
                      notes = ?10
                  WHERE id = ?11 AND related_tx_id IS NULL",
-                params![
-                    amount,
-                    price_per_coin,
-                    fee,
-                    fee_coin_id,
-                    fee_amount,
-                    subtype,
-                    override_proceeds,
-                    override_cost_basis,
-                    date,
-                    notes,
-                    id
-                ],
-            )?;
+                    params![
+                        amount,
+                        price_per_coin,
+                        fee,
+                        fee_coin_id,
+                        fee_amount,
+                        subtype,
+                        override_proceeds,
+                        override_cost_basis,
+                        date,
+                        notes,
+                        id
+                    ],
+                )
+                .map_err(classify_opening_guard)?;
             if changed == 0 {
                 return Err(DbError::LinkedCryptoTransaction);
             }

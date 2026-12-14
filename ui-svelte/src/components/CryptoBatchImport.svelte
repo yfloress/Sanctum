@@ -21,7 +21,7 @@
   import * as crypto from '../lib/api/crypto'
   import { errorMessage } from '../lib/errors'
   import { i18n } from '../lib/stores/i18n.svelte'
-  import type { CsvAnalysisResult, CustomCsvMapping, ImportResultsResponse, WalletDto, WalletDetailResponse } from '../lib/types'
+  import type { CsvAnalysisResult, CustomCsvMapping, ImportResultsResponse, WalletDetailResponse, WalletDto, WalletHoldingDto } from '../lib/types'
   import CustomCsvMapper from './CustomCsvMapper.svelte'
 
   let { busy = $bindable(false), onimported }: {
@@ -206,6 +206,65 @@
       ? i18n.t('crypto-batch-matches', 'Matches')
       : i18n.t('crypto-batch-difference', 'Difference') + ' ' + Number(delta.toPrecision(15))
   }
+
+  function hasOpeningBalance(detail: WalletDetailResponse, coinId: string): boolean {
+    return detail.transactions.some(t => t.subtype === 'opening_balance' && t.coin_id === coinId)
+  }
+
+  /** Earliest recorded movement touching a coin, mirroring the ledger guard:
+   *  an opening balance must sit strictly before it. */
+  function firstMovementDate(detail: WalletDetailResponse, coinId: string): string | null {
+    let first: string | null = null
+    for (const t of detail.transactions) {
+      const touches = t.coin_id === coinId || (t.fee_coin_id === coinId && Number(t.fee_amount) > 0)
+      if (!touches) continue
+      const day = t.date.slice(0, 10)
+      if (first === null || day < first) first = day
+    }
+    return first
+  }
+
+  function dayBefore(iso: string): string {
+    const date = new Date(iso + 'T00:00:00Z')
+    date.setUTCDate(date.getUTCDate() - 1)
+    return date.toISOString().slice(0, 10)
+  }
+
+  /** The typed expected balance differs from what the history records: the
+   *  missing coins become an opening balance dated before the first
+   *  movement, so the recorded history stays untouched. */
+  async function setAsOpeningBalance(detail: WalletDetailResponse, holding: WalletHoldingDto) {
+    if (busy) return
+    const key = JSON.stringify([detail.id, holding.coin_id])
+    const text = expected[key] ?? ''
+    const delta = Number(text) - holding.recorded_amount
+    const tolerance = 4 * Number.EPSILON * Math.max(Math.abs(holding.recorded_amount), Math.abs(Number(text)))
+    if (!Number.isFinite(delta) || delta <= tolerance) return
+    busy = true
+    error = ''
+    try {
+      const first = firstMovementDate(detail, holding.coin_id)
+      await crypto.addCryptoTransaction({
+        wallet_id: detail.id,
+        coin_id: holding.coin_id,
+        symbol: holding.symbol,
+        transaction_type: 'trade',
+        amount: String(Number(delta.toPrecision(15))),
+        price: '0',
+        fee: '0',
+        date: first ? dayBefore(first) : new Date().toISOString().slice(0, 10),
+        subtype: 'opening_balance',
+      })
+      delete expected[key]
+      await onimported()
+      await loadBalances()
+      app.showToast(i18n.t('crypto-batch-opening-created', 'Opening balance created'))
+    } catch (e) {
+      error = errorMessage(e)
+    } finally {
+      busy = false
+    }
+  }
 </script>
 
 <div class="batch" aria-busy={busy}>
@@ -298,11 +357,25 @@
         <summary>{detail.name} · {i18n.t('crypto-batch-balances', 'Compare balances')}</summary>
         {#each detail.holdings as holding (holding.coin_id)}
           {@const key = JSON.stringify([detail.id, holding.coin_id])}
+          {@const entered = !!expected[key] && Number.isFinite(Number(expected[key]))}
+          {@const delta = entered ? Number(expected[key]) - holding.recorded_amount : 0}
+          {@const tolerance = 4 * Number.EPSILON * Math.max(Math.abs(holding.recorded_amount), Math.abs(delta))}
           <div class="controls"><PrivateAmount value={holding.recorded_amount} unit={holding.symbol} />
             {#if !app.hideBalances}
             <input type="number" step="any" aria-label={holding.symbol + ' · ' + i18n.t('crypto-batch-expected', 'Wallet balance')} placeholder={i18n.t('crypto-batch-expected', 'Wallet balance')}
               value={expected[key] ?? ''} oninput={e => expected[key] = e.currentTarget.value} />
             {difference(expected[key], holding.recorded_amount)}
+            {#if entered && delta > tolerance}
+              {#if hasOpeningBalance(detail, holding.coin_id)}
+                <small>{i18n.t('crypto-batch-opening-exists', 'This wallet already has an opening balance for that asset.')}</small>
+              {:else}
+                <button class="glass-btn" disabled={busy} onclick={() => setAsOpeningBalance(detail, holding)}>
+                  {i18n.t('crypto-batch-set-opening', 'Use as opening balance')}
+                </button>
+              {/if}
+            {:else if entered && delta < -tolerance}
+              <small>{i18n.t('crypto-batch-opening-negative', 'The recorded balance exceeds the file. An opening balance cannot remove coins; review the import.')}</small>
+            {/if}
             {/if}
           </div>
         {:else}

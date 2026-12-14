@@ -21,7 +21,7 @@ use super::{
     IngestionError, IngestionService, MexcTransferOverlapProbe,
     has_mexc_transfer_overlap_duplicate, kraken_trade_ref_key, matches_swap_rollup_duplicate,
     normalize_import_symbol_key, notbank_trade_ref_key, notbank_transaction_ref_key,
-    note_is_exchange_overlap_prone, uses_price_agnostic_dedup,
+    note_is_exchange_overlap_prone, row_write_error, uses_price_agnostic_dedup,
 };
 use crate::db::Database;
 use crate::features::crypto::tax::types::{derive_mechanical_type, normalize_subtype};
@@ -388,7 +388,7 @@ impl IngestionService {
                         summary.record_error(RowError::new(
                             line_num,
                             None,
-                            format!("Database error checking balance: {}", e),
+                            t("import-error-db-read"),
                         ));
                         continue;
                     }
@@ -455,7 +455,7 @@ impl IngestionService {
                                 summary.record_error(RowError::new(
                                     line_num,
                                     None,
-                                    format!("Database error checking fee balance: {}", e),
+                                    t("import-error-db-read"),
                                 ));
                                 continue;
                             }
@@ -511,7 +511,7 @@ impl IngestionService {
                                 summary.record_error(RowError::new(
                                     line_num,
                                     None,
-                                    format!("Database error checking balance: {}", e),
+                                    t("import-error-db-read"),
                                 ));
                                 continue;
                             }
@@ -542,7 +542,7 @@ impl IngestionService {
                                 summary.record_error(RowError::new(
                                     line_num,
                                     None,
-                                    format!("Database error checking fee balance: {}", e),
+                                    t("import-error-db-read"),
                                 ));
                                 continue;
                             }
@@ -599,7 +599,7 @@ impl IngestionService {
                             summary.record_error(RowError::new(
                                 line_num,
                                 None,
-                                format!("Database error checking balance: {}", e),
+                                t("import-error-db-read"),
                             ));
                             continue;
                         }
@@ -648,7 +648,7 @@ impl IngestionService {
                                     summary.record_error(RowError::new(
                                         line_num,
                                         None,
-                                        format!("Database error checking balance: {}", e),
+                                        t("import-error-db-read"),
                                     ));
                                     continue;
                                 }
@@ -677,7 +677,7 @@ impl IngestionService {
                                     summary.record_error(RowError::new(
                                         line_num,
                                         None,
-                                        format!("Database error checking balance: {}", e),
+                                        t("import-error-db-read"),
                                     ));
                                     continue;
                                 }
@@ -1010,21 +1010,13 @@ impl IngestionService {
                 };
 
                 if let Err(e) = IngestionRepository::create_crypto_transaction(db, &source) {
-                    summary.record_error(RowError::new(
-                        line_num,
-                        None,
-                        format!("Database error: {}", e),
-                    ));
+                    summary.record_error(RowError::new(line_num, None, row_write_error(&e)));
                     continue;
                 }
 
                 if let Err(e) = IngestionRepository::create_crypto_transaction(db, &target) {
                     let _ = db.delete_crypto_transaction(&source_id);
-                    summary.record_error(RowError::new(
-                        line_num,
-                        None,
-                        format!("Database error: {}", e),
-                    ));
+                    summary.record_error(RowError::new(line_num, None, row_write_error(&e)));
                     continue;
                 }
 
@@ -1126,11 +1118,7 @@ impl IngestionService {
                     summary.record_inserted();
                 }
                 Err(e) => {
-                    summary.record_error(RowError::new(
-                        line_num,
-                        None,
-                        format!("Database error: {}", e),
-                    ));
+                    summary.record_error(RowError::new(line_num, None, row_write_error(&e)));
                 }
             }
         }

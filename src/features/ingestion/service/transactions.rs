@@ -20,6 +20,7 @@
 use super::IngestionError;
 use super::IngestionService;
 use super::format_currency_simple;
+use super::row_write_error;
 use crate::db::Database;
 use crate::features::ingestion::repository::IngestionRepository;
 use crate::features::ingestion::types::{
@@ -284,11 +285,7 @@ impl IngestionService {
                         summary.record_inserted();
                     }
                     Err(e) => {
-                        summary.record_error(RowError::new(
-                            line_num,
-                            None,
-                            format!("Database error: {}", e),
-                        ));
+                        summary.record_error(RowError::new(line_num, None, row_write_error(&e)));
                     }
                 }
             } else {
@@ -348,11 +345,7 @@ impl IngestionService {
                         summary.record_inserted();
                     }
                     Err(e) => {
-                        summary.record_error(RowError::new(
-                            line_num,
-                            None,
-                            format!("Database error: {}", e),
-                        ));
+                        summary.record_error(RowError::new(line_num, None, row_write_error(&e)));
                     }
                 }
             }
