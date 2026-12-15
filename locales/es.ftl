@@ -901,6 +901,7 @@ crypto-batch-partial = Importar las filas válidas y omitir las que tienen estos
 crypto-batch-retry = Reintentar vista previa
 crypto-batch-apply = Importar los archivos revisados
 crypto-batch-set-opening = Usar como saldo inicial
+crypto-batch-last-import = Última importación: {$date}
 crypto-batch-opening-negative = El saldo registrado supera el del archivo. Un saldo inicial no puede quitar monedas; revisa la importación.
 crypto-batch-opening-exists = Esta billetera ya tiene un saldo inicial de esa moneda.
 crypto-batch-opening-created = Saldo inicial creado

@@ -145,6 +145,14 @@ impl CryptoService {
         })
     }
 
+    /// RFC 3339 timestamp of the last import into each wallet, keyed by
+    /// wallet id. Wallets never imported are absent.
+    pub fn wallet_last_imports(&self) -> Result<HashMap<String, String>, CryptoError> {
+        self.with_db(|db| {
+            Ok(db.get_settings_prefix(crate::core::settings::SETTING_CRYPTO_LAST_IMPORT_PREFIX)?)
+        })
+    }
+
     pub fn set_app_setting(&self, key: &str, value: &str) -> Result<(), CryptoError> {
         self.with_db(|db| db.set_setting(key, value).map_err(CryptoError::Database))
     }

@@ -901,6 +901,7 @@ crypto-batch-partial = Import valid rows and skip these errors
 crypto-batch-retry = Retry preview
 crypto-batch-apply = Import reviewed files
 crypto-batch-set-opening = Use as opening balance
+crypto-batch-last-import = Last import: {$date}
 crypto-batch-opening-negative = The recorded balance exceeds the file. An opening balance cannot remove coins; review the import.
 crypto-batch-opening-exists = This wallet already has an opening balance for that asset.
 crypto-batch-opening-created = Opening balance created

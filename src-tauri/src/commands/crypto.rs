@@ -270,6 +270,7 @@ pub fn fetch_wallets(
 ) -> Result<WalletsResponse, AppError> {
     let wallets = crypto.get_wallets().map_err(AppError::from)?;
     let latest = crypto.latest_wallet_movements().unwrap_or_default();
+    let last_imports = crypto.wallet_last_imports().unwrap_or_default();
     let prices = crypto.load_crypto_prices().unwrap_or_default();
     let pm: HashMap<String, f64> = prices
         .into_iter()
@@ -292,6 +293,7 @@ pub fn fetch_wallets(
                 total_value: fmt_pref(total, &settings, &finance),
                 assets_count: holdings.len() as i32,
                 last_movement: latest.get(&w.id).map(|d| d.chars().take(10).collect()),
+                last_import: last_imports.get(&w.id).cloned(),
             }
         })
         .collect();

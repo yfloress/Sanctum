@@ -150,6 +150,8 @@ pub struct WalletDto {
     pub assets_count: i32,
     /// `YYYY-MM-DD` of the latest transaction, if any.
     pub last_movement: Option<String>,
+    /// RFC 3339 timestamp of the last import into this wallet, if any.
+    pub last_import: Option<String>,
 }
 
 /// Wallets list response.

@@ -83,6 +83,8 @@ export interface WalletDto {
   assets_count: number
   /** `YYYY-MM-DD` of the latest transaction, if any. */
   last_movement: string | null
+  /** RFC 3339 timestamp of the last import into this wallet, if any. */
+  last_import: string | null
 }
 
 export interface WalletsResponse {

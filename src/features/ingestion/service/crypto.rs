@@ -23,6 +23,7 @@ use super::{
     normalize_import_symbol_key, notbank_trade_ref_key, notbank_transaction_ref_key,
     note_is_exchange_overlap_prone, row_write_error, uses_price_agnostic_dedup,
 };
+use crate::core::settings::SETTING_CRYPTO_LAST_IMPORT_PREFIX;
 use crate::db::Database;
 use crate::features::crypto::tax::types::{derive_mechanical_type, normalize_subtype};
 use crate::features::ingestion::repository::IngestionRepository;
@@ -243,6 +244,13 @@ impl IngestionService {
         let mut pending_balance_changes: std::collections::HashMap<(String, String), f64> =
             std::collections::HashMap::new();
 
+        // Wallets referenced by this import, captured before the row loop
+        // consumes the vector.
+        let touched_wallets: HashSet<String> = transactions
+            .iter()
+            .map(|(_, import_tx)| import_tx.wallet.trim().to_lowercase())
+            .collect();
+
         for (line_num, import_tx) in transactions {
             if let Err(mut error) = validate_import_crypto_transaction(&import_tx, line_num) {
                 error.raw_data = Some(format!("{:?}", import_tx));
@@ -384,7 +392,7 @@ impl IngestionService {
                     import_tx.date.trim(),
                 ) {
                     Ok(b) => b,
-                    Err(e) => {
+                    Err(_) => {
                         summary.record_error(RowError::new(
                             line_num,
                             None,
@@ -451,7 +459,7 @@ impl IngestionService {
                             import_tx.date.trim(),
                         ) {
                             Ok(b) => b,
-                            Err(e) => {
+                            Err(_) => {
                                 summary.record_error(RowError::new(
                                     line_num,
                                     None,
@@ -507,7 +515,7 @@ impl IngestionService {
                             import_tx.date.trim(),
                         ) {
                             Ok(b) => b,
-                            Err(e) => {
+                            Err(_) => {
                                 summary.record_error(RowError::new(
                                     line_num,
                                     None,
@@ -538,7 +546,7 @@ impl IngestionService {
                             import_tx.date.trim(),
                         ) {
                             Ok(b) => b,
-                            Err(e) => {
+                            Err(_) => {
                                 summary.record_error(RowError::new(
                                     line_num,
                                     None,
@@ -595,7 +603,7 @@ impl IngestionService {
                         import_tx.date.trim(),
                     ) {
                         Ok(b) => b,
-                        Err(e) => {
+                        Err(_) => {
                             summary.record_error(RowError::new(
                                 line_num,
                                 None,
@@ -644,7 +652,7 @@ impl IngestionService {
                                 import_tx.date.trim(),
                             ) {
                                 Ok(b) => b,
-                                Err(e) => {
+                                Err(_) => {
                                     summary.record_error(RowError::new(
                                         line_num,
                                         None,
@@ -673,7 +681,7 @@ impl IngestionService {
                                 import_tx.date.trim(),
                             ) {
                                 Ok(b) => b,
-                                Err(e) => {
+                                Err(_) => {
                                     summary.record_error(RowError::new(
                                         line_num,
                                         None,
@@ -1119,6 +1127,24 @@ impl IngestionService {
                 }
                 Err(e) => {
                     summary.record_error(RowError::new(line_num, None, row_write_error(&e)));
+                }
+            }
+        }
+
+        // Remember when each wallet was last written to by an import, so the
+        // UI can answer "did I already import this file?" before a reimport.
+        // Previews never get here; a fully deduplicated reimport still
+        // counts, because the answer the user needs is when the wallet's
+        // history was last refreshed this way. Failure to record is not worth
+        // failing the import over.
+        if !dry_run {
+            let now = jiff::Timestamp::now().to_string();
+            for name in &touched_wallets {
+                if let Some(wallet) = wallet_lookup.get(name) {
+                    let _ = db.set_setting(
+                        &format!("{SETTING_CRYPTO_LAST_IMPORT_PREFIX}{}", wallet.id),
+                        &now,
+                    );
                 }
             }
         }
