@@ -173,7 +173,7 @@ Every source file (including tests) must start with this exact header:
 All generated code must pass the following without exception before being considered complete:
 - `nix develop -c cargo fmt` (formatting applied)
 - `nix develop -c cargo clippy -- -D warnings` (zero warnings)
-- `nix develop -c cargo test -j 2` (all tests pass)
+- `nix develop -c cargo test` (all tests pass)
 - `nix develop -c cargo machete` (no new unused dependencies)
 - `nix develop -c cargo deny --workspace check` (no advisories, licence or source violations; `--workspace` goes before `check`)
 
