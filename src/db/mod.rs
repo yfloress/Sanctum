@@ -110,6 +110,19 @@ pub enum DbError {
     #[error("Unlink the transfer before editing or deleting either movement")]
     LinkedCryptoTransaction,
 
+    // Opening-balance guard aborts, classified from the trigger messages by
+    // `classify_opening_guard`. The display text is a stable internal
+    // description; user-facing advice is translated in
+    // `DbError::opening_balance_advice`.
+    #[error("Invalid opening balance")]
+    OpeningBalanceInvalid,
+
+    #[error("Opening balance overlaps wallet history")]
+    OpeningBalanceOverlap,
+
+    #[error("Movement predates opening balance")]
+    OpeningBalancePredates,
+
     #[error("Transaction not found")]
     TransactionNotFound,
 
@@ -133,6 +146,46 @@ pub enum DbError {
 
     #[error("Database pool error")]
     Pool,
+}
+
+impl DbError {
+    /// Already-translated, user-actionable advice for the opening-balance
+    /// guards. `None` for any other error.
+    pub(crate) fn opening_balance_advice(&self) -> Option<String> {
+        match self {
+            DbError::OpeningBalanceInvalid => {
+                Some(crate::services::i18n::t("crypto-opening-invalid"))
+            }
+            DbError::OpeningBalanceOverlap => {
+                Some(crate::services::i18n::t("crypto-opening-overlap"))
+            }
+            DbError::OpeningBalancePredates => {
+                Some(crate::services::i18n::t("crypto-opening-predates"))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Turns the abort of an opening-balance guard trigger into its typed error,
+/// so callers can advise the user instead of showing a raw database failure.
+/// Any other error is wrapped unchanged.
+pub(crate) fn classify_opening_guard(err: RusqliteError) -> DbError {
+    if let RusqliteError::SqliteFailure(_, Some(message)) = &err {
+        let guard = if message.contains("Invalid opening balance") {
+            Some(DbError::OpeningBalanceInvalid)
+        } else if message.contains("Opening balance overlaps wallet history") {
+            Some(DbError::OpeningBalanceOverlap)
+        } else if message.contains("Movement predates opening balance") {
+            Some(DbError::OpeningBalancePredates)
+        } else {
+            None
+        };
+        if let Some(guard) = guard {
+            return guard;
+        }
+    }
+    DbError::Sqlite(err)
 }
 
 // ==================== Security Constants ====================

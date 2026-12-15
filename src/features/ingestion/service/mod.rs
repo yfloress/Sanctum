@@ -21,6 +21,7 @@
 
 use crate::db::{Database, DbError};
 use crate::models::CryptoTransaction;
+use crate::services::i18n::t;
 use jiff::civil::{Date, DateTime};
 
 use std::sync::{Arc, RwLock};
@@ -50,6 +51,14 @@ const UNSUPPORTED_FORMAT_HINT: &str = "Could not detect file format. Supported: 
 pub(super) fn format_currency_simple(cents: i64, currency: &str) -> String {
     let amount = (cents.abs() as f64) / 100.0;
     format!("{:.2} {}", amount, currency)
+}
+
+/// Row-level message for a write that failed during an import:
+/// opening-balance guard aborts explain themselves (already translated);
+/// anything else becomes a generic retry hint instead of raw error text.
+pub(super) fn row_write_error(e: &DbError) -> String {
+    e.opening_balance_advice()
+        .unwrap_or_else(|| t("import-error-db-write"))
 }
 
 pub(super) fn normalize_import_symbol_key(raw: &str) -> String {

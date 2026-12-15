@@ -72,7 +72,7 @@ pub struct PriceSync {
 #[derive(thiserror::Error, Debug)]
 pub enum CryptoError {
     #[error("Database error: {0}")]
-    Database(#[from] DbError),
+    Database(DbError),
 
     #[error("Validation error: {0}")]
     Validation(String),
@@ -93,6 +93,18 @@ pub enum CryptoError {
 impl From<String> for CryptoError {
     fn from(s: String) -> Self {
         CryptoError::Validation(s)
+    }
+}
+
+// Manual instead of `#[from]`: opening-balance guard aborts carry
+// user-actionable advice and must surface as validation text, not as a raw
+// database failure.
+impl From<DbError> for CryptoError {
+    fn from(e: DbError) -> Self {
+        match e.opening_balance_advice() {
+            Some(advice) => CryptoError::Validation(advice),
+            None => CryptoError::Database(e),
+        }
     }
 }
 
