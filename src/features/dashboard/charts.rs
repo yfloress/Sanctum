@@ -23,7 +23,7 @@
 
 use crate::models::{Account, AccountBalance, Transaction};
 use crate::ui::currency::format_money;
-use jiff::{Zoned, civil::Date};
+use jiff::{ZonedDateTime, civil::Date};
 use std::collections::HashMap;
 
 /// Date format used for parsing transaction dates
@@ -137,7 +137,7 @@ impl DashboardCharts {
             }
         };
 
-        let today = Zoned::now().date();
+        let today = ZonedDateTime::now().date();
         let today_str = today.to_string();
         // ALL starts at the oldest data point, so a short history is not
         // squeezed against years of empty chart. Five years stays the cap.
@@ -588,7 +588,7 @@ mod tests {
 
     #[test]
     fn test_all_range_starts_at_the_oldest_transaction() {
-        let today = Zoned::now().date();
+        let today = ZonedDateTime::now().date();
         let oldest = (today - jiff::Span::new().days(40))
             .strftime(DATE_FORMAT)
             .to_string();

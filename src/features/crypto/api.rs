@@ -589,7 +589,7 @@ async fn fetch_historical_price_from_kraken(
     };
 
     let since = normalized_date
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .map_err(|_| "Invalid date")?
         .timestamp()
         .as_second();
@@ -828,7 +828,7 @@ fn parse_kraken_ohlc_close_price(body: &[u8], date: &Date) -> Result<f64, String
     // Kraken serves only its latest 720 candles, so for an older date the first
     // candle belongs to another day. Take the one that opens on `date`.
     let day_start = date
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .map_err(|_| "Invalid date")?
         .timestamp()
         .as_second();
@@ -891,7 +891,7 @@ fn normalize_history_date(raw: &str) -> Result<Date, String> {
 
     if parsed
         > jiff::Timestamp::now()
-            .to_zoned(jiff::tz::TimeZone::UTC)
+            .to_zoned_datetime(jiff::tz::TimeZone::UTC)
             .date()
     {
         return Err("Date cannot be in the future".to_string());

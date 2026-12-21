@@ -537,7 +537,7 @@ impl CryptoService {
             fee_coin_id: existing.fee_coin_id,
             fee_amount: existing.fee_amount,
             date: Timestamp::now()
-                .to_zoned(jiff::tz::TimeZone::UTC)
+                .to_zoned_datetime(jiff::tz::TimeZone::UTC)
                 .date()
                 .to_string(),
             notes: existing.notes,
