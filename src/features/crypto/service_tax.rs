@@ -31,7 +31,7 @@ use super::tax::{
 use crate::core::csv_escape;
 use crate::features::crypto::tax::engine::{TaxPeriod, is_in_period, parse_date, parse_period};
 use crate::models::{CryptoTransaction, CryptoTransactionUpdate};
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 
 impl CryptoService {
     // ==================== Tax: IPC Import (Offline) ====================
@@ -49,7 +49,7 @@ impl CryptoService {
         let entries = map_to_entries(parsed.entries);
         let json = serde_json::to_string(&entries)
             .map_err(|e| CryptoError::Validation(format!("IPC serialization failed: {}", e)))?;
-        let now = Zoned::now();
+        let now = ZonedDateTime::now();
         let updated_at = now
             .timestamp()
             .display_with_offset(now.offset())

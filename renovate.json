@@ -9,5 +9,14 @@
     "both, which is what Dependabot could not do: an entry with a",
     "target-branch never received security updates."
   ],
-  "baseBranchPatterns": ["main", "web"]
+  "baseBranchPatterns": ["main", "web"],
+  "packageRules": [
+    {
+      "description": "r2d2_sqlite pins the rusqlite minor it supports, and only one crate may link sqlite3, so both have to move together. Kept out of the cargo group and opened on request from the dashboard, once r2d2_sqlite supports the new rusqlite.",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["rusqlite", "r2d2_sqlite"],
+      "groupName": "sqlite",
+      "dependencyDashboardApproval": true
+    }
+  ]
 }

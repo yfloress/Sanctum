@@ -1,7 +1,7 @@
 name: CI
 
 # Runs the project's definition of done on every push to main and on every pull
-# request, so Dependabot's updates arrive already verified instead of needing a
+# request, so Renovate's updates arrive already verified instead of needing a
 # local build each time.
 
 on:

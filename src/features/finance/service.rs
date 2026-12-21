@@ -26,7 +26,7 @@ use crate::models::{
     CreditInstallment, RecurrenceFrequency, RecurringTransaction, Transaction, TransactionCategory,
 };
 use crate::security_log::{SecurityEvent, log_security_event};
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, RwLock};
 use uuid::Uuid;
@@ -412,7 +412,7 @@ impl FinanceService {
             Some(value) if !value.trim().is_empty() => value,
             // Local, not UTC: west of Greenwich the UTC date is already tomorrow
             // in the evening.
-            _ => Zoned::now().date().to_string(),
+            _ => ZonedDateTime::now().date().to_string(),
         };
         self.with_db(|db| CreditOps::pay_installment(db, &installment_id, &date))
     }
@@ -487,7 +487,7 @@ impl FinanceService {
     ) -> Result<Vec<BudgetStatus>, FinanceError> {
         let month = match month {
             Some(value) if !value.trim().is_empty() => value.trim().to_string(),
-            _ => Zoned::now().strftime("%Y-%m").to_string(),
+            _ => ZonedDateTime::now().strftime("%Y-%m").to_string(),
         };
         self.with_db(|db| db.get_budget_status(&month).map_err(FinanceError::Database))
     }
@@ -581,7 +581,7 @@ impl FinanceService {
     /// Called on unlock, so a vault left closed for a month catches up in one
     /// pass instead of needing the app open on the exact day.
     pub fn apply_due_recurring(&self) -> Result<usize, FinanceError> {
-        let today = Zoned::now().date().to_string();
+        let today = ZonedDateTime::now().date().to_string();
         self.with_db(|db| {
             db.apply_due_recurring(&today)
                 .map_err(FinanceError::Database)

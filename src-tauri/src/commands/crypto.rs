@@ -22,7 +22,7 @@
 //! (cached by [`FinanceService`]), so display-oriented commands also inject
 //! those states. Exchange-rate persistence lives on [`FinanceService`].
 
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use sanctum::error::AppError;
 use sanctum::features::crypto::{CryptoService, SETTING_CRYPTO_LAST_UPDATED, default_coin_catalog};
 use sanctum::features::finance::FinanceService;
@@ -141,7 +141,7 @@ pub fn fetch_portfolio(
     };
 
     // Calculate realized gains YTD via tax summary
-    let current_year = jiff::Zoned::now().strftime("%Y").to_string();
+    let current_year = jiff::ZonedDateTime::now().strftime("%Y").to_string();
     let realized = crypto
         .generate_tax_summary(current_year)
         .ok()
@@ -191,7 +191,7 @@ pub fn fetch_portfolio_trend(
     days: i64,
 ) -> Result<PortfolioTrendData, AppError> {
     let (currency, rate) = display_currency(None, &settings, &finance);
-    let today = Zoned::now().date();
+    let today = ZonedDateTime::now().date();
     let start = jiff::Span::new()
         .try_days(days.max(1) - 1)
         .and_then(|span| today.checked_sub(span))

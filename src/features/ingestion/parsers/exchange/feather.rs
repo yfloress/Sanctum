@@ -192,7 +192,7 @@ impl ExchangeParser for FeatherParser {
                     match parse_decimal(ts_raw) {
                         Some(epoch) if epoch > 0.0 => {
                             match jiff::Timestamp::from_second(epoch as i64) {
-                                Ok(dt) => dt.to_zoned(jiff::tz::TimeZone::UTC).datetime(),
+                                Ok(dt) => dt.to_zoned_datetime(jiff::tz::TimeZone::UTC).datetime(),
                                 Err(_) => {
                                     result.errors.push(RowError::new(
                                         line_number,
