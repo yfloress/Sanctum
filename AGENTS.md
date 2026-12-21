@@ -53,10 +53,10 @@ preserve user trust. When in doubt, prioritize privacy and data integrity over c
 
 ## Project Structure and Module Organization
 This repo uses a **feature-sliced** layout with strict layer separation:
-`UI → IPC (Tauri commands) → Controller → Features (service/repository) → DB`.
+`UI → IPC (Tauri commands) → Features (service/repository) → DB`.
 
 ## Workflow Rules (Important)
-- Controllers coordinate only; business logic must live in `features/*/service.rs` or `services/*`.
+- Tauri commands coordinate only; business logic must live in `features/*/service.rs` or `services/*`.
 - Validation: shared rules in `src/core/validation.rs`, domain wrappers in `features/*/validation.rs`.
 - Use `nix develop -c ...` for Rust commands (build/test).
 - Never run cargo run or cargo build.
@@ -116,8 +116,8 @@ without explicitly justifying it.
 - **No sensitive data in logs**: financial details, passwords, keys, and PII must never reach log output. Review `security_log.rs` usage.
 - **Supply chain**: `cargo deny --workspace check` for Rust advisories and licences, `ignoreScripts` plus a
   `minimumReleaseAge` quarantine for JS deps. The quarantine also covers transitive packages,
-  which Dependabot's own cooldown does not.
+  which Renovate's own `minimumReleaseAge` does not.
 - **Tauri CSP**: keep `tauri.conf.json` CSP restrictive. No inline scripts, no external CDNs.
 - **Local-first**: all data stays on device. No network calls unless user-initiated (e.g., price fetch).
 - **Input validation**: use `core/validation.rs` for shared rules, domain validators in `features/*/validation.rs`. Never trust raw input.
-- **No secrets in git**: API keys, tokens, passwords → env vars or config files outside the repo. Semgrep/secrets rules in CI.
+- **No secrets in git**: API keys, tokens, passwords → env vars or config files outside the repo.

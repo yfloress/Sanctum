@@ -1,9 +1,8 @@
 name: Audit web dependencies
 
-# Dependabot security updates only ever target the default branch, so the entry
-# in dependabot.yml that uses `target-branch: web` gets routine version updates
-# and no advisory coverage at all. This job closes that gap: it audits the
-# site's lockfile on a schedule and fails if anything moderate or worse turns
+# Renovate proposes updates for the `web` branch, but an advisory in a transitive
+# package can sit there unnoticed until a pull request is merged. This job audits
+# the site's lockfile on a schedule and fails if anything moderate or worse turns
 # up, which is what turns a silent advisory into a notification.
 #
 # It has to live on the default branch: scheduled workflows only ever run from
@@ -11,7 +10,7 @@ name: Audit web dependencies
 
 on:
   schedule:
-    # Mondays, to line up with the Dependabot schedule.
+    # Mondays, to line up with the Renovate schedule.
     - cron: "0 6 * * 1"
   workflow_dispatch:
 
