@@ -1,0 +1,27 @@
+name: Build
+
+# Builds the site on every pull request, so an update that breaks the build is
+# caught before it is merged rather than when the deploy fails.
+
+on:
+  pull_request:
+    branches: [web]
+
+# Least privilege: this workflow only reads the code and reports.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      # Same action and versions as deploy-pages.yml. Nothing is deployed here.
+      - name: Build site
+        uses: withastro/action@v6
+        with:
+          node-version: 22
+          package-manager: pnpm@11
